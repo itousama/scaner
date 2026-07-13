@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>無音スキャナー</title>
+    <style>
+        body { text-align: center; background-color: #222; color: white; font-family: sans-serif; }
+        video, canvas { max-width: 100%; border: 1px solid #555; margin-bottom: 10px; }
+        #canvas { display: none; /* 初期状態では隠しておく */ }
+        button { padding: 15px 30px; font-size: 18px; cursor: pointer; background-color: #4CAF50; color: white; border: none; border-radius: 5px; }
+        a { display: none; margin-top: 10px; color: #4CAF50; text-decoration: none; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <h2>無音スキャナー</h2>
+    <video id="video" autoplay playsinline></video>
+    <canvas id="canvas"></canvas>
+    <br>
+    <button id="captureBtn">スキャン（無音）</button>
+    <br>
+    <a id="downloadLink">画像を保存する</a>
+
+    <script>
+        const video = document.getElementById('video');
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const captureBtn = document.getElementById('captureBtn');
+        const downloadLink = document.getElementById('downloadLink');
+
+        // 背面カメラの起動をリクエスト
+        const constraints = {
+            video: {
+                facingMode: "environment" // 背面カメラを優先して指定
+            },
+            audio: false // 音声は不要
+        };
+
+        navigator.mediaDevices.getUserMedia(constraints)
+            .then((stream) => {
+                video.srcObject = stream;
+            })
+            .catch((err) => {
+                console.error("カメラの起動に失敗した: ", err);
+                alert("カメラへのアクセスを許可する必要がある。");
+            });
+
+        // 撮影ボタンの処理
+        captureBtn.addEventListener('click', () => {
+            if (!video.videoWidth) return; // 映像がロードされていない場合は処理しない
+
+            // ビデオの解像度に合わせてキャンバスのサイズを設定
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+
+            // ビデオの現在のフレームをキャンバスに描画（ここで画像化される）
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+            // プレビューとしてキャンバスを表示
+            canvas.style.display = 'block';
+
+            // 画像をダウンロードできるようにリンクを生成
+            const dataURL = canvas.toDataURL('image/jpeg', 0.9);
+            downloadLink.href = dataURL;
+            downloadLink.download = 'scan_' + Date.now() + '.jpg';
+            downloadLink.style.display = 'inline-block';
+        });
+    </script>
+</body>
+</html>
